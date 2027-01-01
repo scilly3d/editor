@@ -11,7 +11,8 @@ import { gather, reach, sidesOf, tally, words } from '../tools/photomap/page/cov
 import { arrow, crop, twinOf, wantK } from '../tools/photomap/page/marks.js';
 import { because, gradeOf, GRADES, listOf } from '../tools/photomap/page/grades.js';
 import { readPlace } from '../tools/photomap/page/places.js';
-import { addressOf, placeOn } from '../tools/photomap/page/thumbs.js';
+import { placeOn } from '../tools/photomap/page/thumbs.js';
+import { layOut, toMove } from '../tools/photomap/page/tidy.js';
 import { cutOf, NUMBERS, PHOTOS, whole } from '../tools/photomap/page/whole.js';
 import { onceOf, partOf, placing, toAsk, toCheck, verdict } from '../tools/photomap/page/checks.js';
 import { heap, notesOf, photosOf } from '../tools/photomap/page/reviews.js';
@@ -255,7 +256,7 @@ test('what waits for an answer: choices first, and nothing answered, closed or f
 });
 
 test('a small picture on a sheet is known by its place, and one of its own is not', () => {
-  assert.deepEqual(placeOn('6832842c#364,0,360,240'), { id: '6832842c', at: [364, 0, 360, 240] }); assert.equal(addressOf('6832842c'), '/_blob/6832842c');
+  assert.deepEqual(placeOn('6832842c#364,0,360,240'), { id: '6832842c', at: [364, 0, 360, 240] });
   for (const t of ['6832842c', '', undefined, '6832842c#', '6832842c#1,2,3']) assert.equal(placeOn(t), null);
 });
 
@@ -272,4 +273,10 @@ test("world's scans still read as the page needs to hand them over", () => {
   const read = (f) => readFileSync(new URL(`../../world/src/scenery/${f}`, import.meta.url), 'utf8');
   assert.match(handOver(read('scans.js'), 'src/scenery/scans.js'), /__scans\(message\)/); assert.match(handOver(read('scans-worker.js'), 'src/scenery/scans-worker.js'), /handed\[url\]/);
   assert.equal(handOver('x', 'src/scenery/walls.js'), null); assert.throws(() => handOver('x', 'src/scenery/scans.js'), /has changed/);
+});
+
+test('small pictures go five to a row without touching, and only those of one photo alone are moved', () => {
+  const { at, width, height } = layOut([...Array(7)].map((_, i) => ({ width: 100 + i, height: i === 2 ? 90 : 60 }))); assert.deepEqual([at[0], at[1], at[5]], [[0, 0, 100, 60], [104, 0, 101, 60], [0, 94, 105, 60]]); assert.deepEqual([width, height], [526, 154]);
+  const p = new Map(Object.entries({ later: { no: 9, asset: 'a', thumb: 'ta' }, first: { no: 2, asset: 'b', thumb: 'tb' }, whole: { no: 3, asset: 'c', thumb: 'c' }, twin: { no: 4, asset: 'd', thumb: 'te' }, other: { no: 5, asset: 'e', thumb: 'te' }, moved: { no: 6, asset: 'f', thumb: 's#0,0,9,9' }, short: { no: 7, asset: 'g', thumb: 'tg', keep_until: '2027-01-28' } }));
+  assert.deepEqual(toMove(p).map(([id]) => id), ['first', 'later']);
 });

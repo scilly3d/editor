@@ -13,7 +13,7 @@ How to use it, and why it is built this way: docs/api-worker.md.
 import argparse, base64, datetime as dt, hashlib, io, json, os, pathlib, re, shutil, signal, subprocess, sys, threading, time, traceback
 
 HERE = pathlib.Path(__file__).resolve().parent
-REPO = HERE.parents[1]
+REPO = HERE.parents[2] / 'world'  # the islands: the world repository, beside this one
 STORE = pathlib.Path(os.environ.get('API_WORKER_STORE', '/mnt/project-files/api-worker/'))
 WORK = pathlib.Path(os.environ.get('API_WORKER_WORK', '/home/apiworker'))      # where the worker's own commands run
 STATE = pathlib.Path(os.environ.get('API_WORKER_STATE', '/var/lib/apiworker'))  # conversations, for root only
@@ -253,6 +253,8 @@ class Job:
                 subprocess.run(['git', 'checkout', '-q', '-B', 'work', base], cwd=f / 'repo', check=True)
                 write(f / 'base', base)
                 subprocess.run(['cp', '-a', str(REPO / 'node_modules'), str(f / 'repo' / 'node_modules')], check=True)
+                (f / 'data').symlink_to(REPO.parent / 'data')  # the big files, which setup.mjs links into public/
+                subprocess.run(['node', 'tools/setup.mjs'], cwd=f / 'repo', check=True)
             subprocess.run(['chown', '-R', '-h', f'{USER}:{USER}', str(f)], check=True)
             (f / '.ready').touch()
 

@@ -1,6 +1,6 @@
 // Andy's review queue: places that Claude has finished and checked, each with every photo it was made from, for Andy to tick off or send back
 // with what is still wrong. Kept as reviews/<id> in the page's store; how Claude puts one in and answers: docs/photo-map.md, "Andy's review queue".
-import { day, stamp } from '../../../src/debug/talk.js';
+import { day, stamp } from '@scilly3d/world/src/debug/talk.js';
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };

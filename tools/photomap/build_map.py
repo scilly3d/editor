@@ -22,7 +22,8 @@ from shapely.prepared import prep
 
 WORK, DSM, OUT = sys.argv[1:4]
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
-at = lambda *p: os.path.join(ROOT, *p)
+WORLD = os.path.join(ROOT, "..", "world")  # the world repository, beside this one
+at = lambda *p: os.path.join(ROOT if p[0] == "docs" or p[:2] == ("tools", "photomap") else WORLD, *p)
 F = json.load(open(f"{WORK}/features.json"))
 MSL = 0.29                      # mean sea level above the survey's datum
 CELL, SIZE = 2, 9000            # the grid the lines of sight run over
@@ -162,7 +163,7 @@ for b in F["buildings"]:
 marks = json.loads(subprocess.check_output(["node", "--input-type=module", "-e", """
     import { LANDMARKS } from './src/scenery/landmarks.js'; import { BEACONS, BUOYS } from './src/scilly/marks-data.js';
     console.log(JSON.stringify([...LANDMARKS.map((l) => ['landmark', l.name, ...l.at]),
-      ...BEACONS.filter((b) => b.name).map((b) => ['beacon', b.name, b.e - 90000, 10000 - b.n]), ...BUOYS.map((b) => ['buoy', b.name, b.e - 90000, 10000 - b.n])]))"""], cwd=ROOT))
+      ...BEACONS.filter((b) => b.name).map((b) => ['beacon', b.name, b.e - 90000, 10000 - b.n]), ...BUOYS.map((b) => ['buoy', b.name, b.e - 90000, 10000 - b.n])]))"""], cwd=WORLD))
 places = []
 
 
@@ -196,7 +197,7 @@ for f in F["points"] + F["areas"] + F["lines"]:
 LOOKS = {"guess": 0, "photo": 1, "360": 2}
 VIEWS = sorted({r["view"] for r in readings.values()})
 courses = json.loads(subprocess.check_output(["node", "--input-type=module", "-e",
-    "import { COURSES } from './src/race/courses.js'; console.log(JSON.stringify(COURSES.map((c) => c.points)))"], cwd=ROOT))
+    "import { COURSES } from './src/scilly/courses.js'; console.log(JSON.stringify(COURSES.map((c) => c.points)))"], cwd=WORLD))
 courses = [LineString([(e - 90000, 10000 - n) for e, n, _ in c]) for c in courses]
 with rasterio.open(DSM) as r:
     survey, spot = r.read(1), ~r.transform

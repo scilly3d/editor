@@ -6,7 +6,7 @@ from PIL import Image
 
 kind, folder = sys.argv[1], pathlib.Path(sys.argv[2])
 here = pathlib.Path(__file__).resolve().parent
-repo = here.parents[1]
+repo = here.parents[2] / 'world'  # the islands, beside this repository
 tools = pathlib.Path('/mnt/project-files/scenery-work/photo-tools')
 w = folder / 'w'
 
@@ -32,7 +32,7 @@ for n in 'ds', 'dt':
     os.symlink(f'/home/apiworker/survey/{n}.npy', w / f'{n}.npy')
 turn = [('/mnt/project-files/scenery-work/poses/andy-originals/', f'{w}/'), ('/mnt/project-files/scenery-work/photo-tools', str(w)), ('/home/user/live.json', f'{w}/live.json'),
         ('/home/user/u/{n}.jpg', f'{w}/p{{n}}.jpg'), ('/home/user/im/{n}.jpg', f'{w}/p{{n}}.jpg'), ('/tmp/n/', f'{w}/'), ("'/tmp/n'", f"'{w}'"),
-        ('/home/user/exercise-machine-games', str(repo))]
+        ('/home/user/world', str(repo)), ('/home/user/editor', str(here.parents[1])), ('/home/user/exercise-machine-games', str(repo))]
 for f in tools.glob('*.py'):
     s = f.read_text(errors='replace')
     for a, b in turn:

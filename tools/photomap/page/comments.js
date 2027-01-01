@@ -1,7 +1,7 @@
 // Comments on the photo map: each a conversation with Claude, about a building, a place in the 3D view or one in a photo.
 // Those on a photo are kept until Andy presses "Tell Claude", as a look through the photos makes many of them; the others tell Claude at once.
 // Kept as the game's are (src/debug/talk.js, docs/debug-tools.md): comments/<id> in the page's store, a picture in its assets.
-import { blobOf, day, PILES, reshape, said, stamp, stateOf, Talk } from '../../../src/debug/talk.js';
+import { blobOf, day, PILES, reshape, said, stamp, stateOf, Talk } from '@scilly3d/world/src/debug/talk.js';
 
 const $ = (id) => document.getElementById(id);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };

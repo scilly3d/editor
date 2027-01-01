@@ -223,8 +223,14 @@ What is known and judged: [animals.md](animals.md).
 | | No. | Wanted | What the game does until then |
 |---|---|---|---|
 | [ ] | M1 | **Any buoy or beacon in the 1980s or 90s**, above all Crow Rock, Bartholomew Ledges, Spanish Ledge and the buoys on the way into St Mary's | drawn as they are now; several appear from 2002, a stand-in year |
-| [ ] | M2 | **Hulman, Little Rag Ledge, and the Higher Town and Bryher marks**, any year | only their place and colour are known |
-| [ ] | M3 | **The red and green buoys close to**, any year | sizes and shapes are estimated |
+| [ ] | M2 | **Bryher's mark and the plain poles**, any year | only their place and colour are known |
+| [ ] | M3 | **The green Newman buoy close to**, and its name | drawn to the pattern of the red North Bartholomew buoy, without a name |
+| [ ] | M4 | **The cardinal buoys other than the Hats** (Spanish Ledge, Bacon Ledge, Spencers Ledge, Steeple Rock and the rest), close to | drawn to the Hats' pattern, without names |
+| [ ] | M5 | **Woolpack beacon since 2017**, with its green cone | the cone is from Trinity House's notice alone |
+| [ ] | M6 | **Crow Rock between June 2013 and October 2016**, with the date | the old beacon gives way to the new in 2014, a guess |
+| [ ] | M7 | **Bishop Rock from the west and north**, from a boat | those sides are judged |
+| [ ] | M8 | **The Smith Monument, Tresco: its north side, and its tablets close to** (over the bench, on the west side, and the dark one behind the bench) | the north side is judged; two tablets show worn lines and the dark one is left out |
+| [ ] | M9 | **The masts at Telegraph other than the tallest**, from near their feet | one is known only above the trees, the other from the map alone |
 
 ## Not photos, but just as useful
 

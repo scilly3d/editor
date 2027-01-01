@@ -13,6 +13,28 @@ export function pack(dir) {
   writeFileSync(join(dir, 'close.json'), JSON.stringify({ ...JSON.parse(readFileSync(join(dir, 'close.json'))), pack: at }));
   rmSync(join(dir, 'close'), { recursive: true });
 }
+// The land's fine squares (scilly/fine/I_J.bin), up to four neighbours to a file, as they are wanted together. fine.json says where each is: [file, from, to].
+export function together(dir) {
+  const at = {}, files = new Map(), from = join(dir, 'fine');
+  for (const f of readdirSync(from).sort()) {
+    const [i, j] = f.replace('.bin', '').split('_').map(Number), to = `by2-${i >> 1}_${j >> 1}.bin`, b = readFileSync(join(from, f)), parts = files.get(to) ?? []; files.set(to, parts);
+    const n = parts.reduce((s, p) => s + p.length, 0); at[f.replace('.bin', '')] = [to, n, n + b.length]; parts.push(b); rmSync(join(from, f));
+  }
+  for (const [f, parts] of files) writeFileSync(join(from, f), Buffer.concat(parts));
+  writeFileSync(join(dir, 'fine.json'), JSON.stringify(at));
+}
+// The scanned surfaces that are to be had from the page's store: by file, [asset's id, how long].
+export const inStore = (dir, stored) => Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith('.webp')).map((f) => { const b = readFileSync(join(dir, f)); return [f, [stored[createHash('sha256').update(b).digest('hex')], b.length]]; }).filter(([, [id]]) => id));
+// world's scans.js and its worker, changed so that the page fetches what the store holds (page/squeezed.js, __scans) and hands it to the worker. Stops the build if they no longer read as expected.
+export function handOver(code, file) {
+  const swap = (a, b) => { if (code.split(a).length !== 2) throw new Error(`${file} has changed: pack.mjs (handOver) looks for "${a}"`); code = code.replace(a, () => b); };
+  if (/scenery\/scans\.js$/.test(file)) swap('w.postMessage(message);', 'globalThis.__scans(message).then((m) => w.postMessage(m)).catch((e) => { w.terminate(); no(e); });');
+  else if (/scenery\/scans-worker\.js$/.test(file)) {
+    swap('const r = await fetch(url);', 'const given = handed[url], r = given ? new Response(given) : await fetch(url);'); swap('light: small } }) => {', 'light: small, files } }) => { handed = files ?? {};');
+    code = `let handed = {};\n${code}`;
+  } else return null;
+  return code;
+}
 // A model with its big pictures made smaller. Shine (roughness and metal, 2048 and up) at half its size, as it hardly shows. (smartSubsample, or roughness and metal bleed into
 // each other.) Colours of 4096 keep their size and are packed harder, to about two thirds of the bytes and 1 to 2 of 255 off on average. The rest, bumps too, stay as they are.
 // Everything keeps its place in the file: a smaller picture leaves a run of zeros behind it, which gzip takes out.

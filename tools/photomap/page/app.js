@@ -17,6 +17,7 @@ import { createReviews } from './reviews.js';
 import { because, better, GRADES, gradeOf as graded, listOf } from './grades.js';
 import built from './built.json';
 import guesses from '../guesses.json';
+import { placeOn, withThumb } from './thumbs.js';
 import { NUMBERS, PHOTOS, whole } from './whole.js';
 {
 const $ = (id) => document.getElementById(id);
@@ -94,7 +95,7 @@ const listed = (p) => refs.checked || placedOf(p) !== 'none';
 const taken = () => photosAt ??= list().filter(([, p]) => listed(p)).flatMap(([id, p]) => { const at = p.view?.eye ?? p.shot?.at; return at ? [{ id, p, x: at[0], z: p.view ? at[2] : at[1], way: p.view ? Math.atan2(at[3] - at[0], at[5] - at[2]) : p.shot.face === undefined ? null : Math.PI - p.shot.face * Math.PI / 180 }] : []; });
 let photosAt = null, heaps = [];
 function thumb(id, p) {
-  let i = small.get(id); if (i?.of === p.thumb) return i; i = new Image(); i.of = p.thumb; i.onload = draw; i.src = blob(p.thumb); small.set(id, i); return i;
+  let i = small.get(id); if (i?.of === p.thumb) return i; i = new Image(); i.of = p.thumb; i.onload = draw; withThumb(i, p.thumb); small.set(id, i); return i;
 }
 // Those that would lie on each other are one heap, with how many there are.
 function paintPhotos(W, H, face) {
@@ -120,7 +121,7 @@ function openHeap(h) { // one photo opens; several are zoomed in on, or taken in
 }
 const openAt = (id) => { open(id); if (!photos.get(id).view) lineup(id); }; // not lined up yet: started from where its file says
 let beachy = true; const HASBEACH = new Set(BEACHES.map((b) => b[0].toLowerCase().replace(/ beach$/, ''))), isBeach = (n) => HASBEACH.has(n.toLowerCase().replace(/ beach$/, '')) || ['porth cressa', 'porth loo', 'popplestones', "thomas' porth or shark's pit"].includes(n.toLowerCase());
-const hang3 = () => { if (!world || checks.on) return; world.photos(taken().map(({ id, p }) => ({ id, src: blob(p.thumb), eye: p.view?.eye ?? world.guess(p.shot), name: num(p), deg: angleIn(p), shape: p.w / p.h }))); world.hang(hung && !laid); };
+const hang3 = () => { if (!world || checks.on) return; world.photos(taken().map(({ id, p }) => ({ id, src: p.thumb, eye: p.view?.eye ?? world.guess(p.shot), name: num(p), deg: angleIn(p), shape: p.w / p.h }))); world.hang(hung && !laid); };
 
 // ---- the map
 const css = (name) => { const p = make('i'); p.style.color = `var(--${name})`; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
@@ -338,7 +339,7 @@ function card() {
     box.append(make('div', { className: 'row' }, ...mine.map((c) => make('button', { textContent: `${{ look: 'Claude has answered', waiting: 'Waiting for Claude', done: 'Done' }[talk.stateOf(c)]}: ${c.text.length > 40 ? `${c.text.slice(0, 38).trim()}…` : c.text}`, onclick: () => talk.show(c.id) })),
       make('button', { textContent: mine.length ? 'Another comment' : 'Comment', onclick: () => talk.write(about(t)) }), ...(shown || (t.r && t.q === undefined) ? [] : [make('button', { textContent: 'See it in 3D', onclick: () => three(true, t) })])));
   }
-  if (on.length) box.append(make('div', { className: 'thumbs' }, ...on.slice(0, 12).map((id) => make('button', { ariaLabel: `Open ${num(photos.get(id)) || 'this photo'}`, title: num(photos.get(id)), onclick: () => open(id) }, make('img', { src: blob(photos.get(id).thumb), alt: '' })))));
+  if (on.length) box.append(make('div', { className: 'thumbs' }, ...on.slice(0, 12).map((id) => make('button', { ariaLabel: `Open ${num(photos.get(id)) || 'this photo'}`, title: num(photos.get(id)), onclick: () => open(id) }, withThumb(make('img', { alt: '' }), photos.get(id).thumb)))));
 }
 // ---- comments. On a building they take the 3D view along as a picture if it is showing, or say which photo was open.
 const about = (t) => ({ thing: t.i, ...(shown && world ? { on: '3d', ...world.snap() } : cur ? { on: 'photo', photo: cur } : { on: 'map' }) });
@@ -785,7 +786,7 @@ function home() {
   if (what === 'placed' || what === 'ask') shown1.sort((a, b) => !!goes(b[1]) - !!goes(a[1]));
   const put = (u) => every.filter(([, p]) => pileOf(p) === u).length;
   $('usedsum').textContent = `${put('good')} photos lined up, ${put('again')} redone by Claude for you to double-check, ${every.filter(([, p]) => needsHelp(p)).length} that Claude needs help with, ${put('claude')} roughly by Claude for you to look at, ${put('passed')} approved by Claude, ${put('right')} roughly by Claude that you said look right, ${put('you')} roughly by you, ${put('wrong')} that you said are not right, ${put('wait')} waiting to be, and ${put('none')} kept only for reference. Detail taken into the model: ${many('most')} photos used, ${many('some')} partly used, ${many('none')} not used yet. Incidental detail, such as parked boats: ${had('done')} done, ${had('some')} with some to bring in, ${had('none')} not checked yet.`;
-  $('grid').replaceChildren(...shown1.map(([id, p]) => { const n = tally(covers.get(id)).all || of(id).length, open1 = has(id).filter((o) => o.state !== 'done').length; return make('button', { onclick: () => { walking = pick ? { ids: shown1.map((e) => e[0]), what: `in "${$('usedby').selectedOptions[0].textContent}"` } : null; open(id); } }, make('img', { src: blob(p.thumb), alt: p.note || p.name || 'Photo', loading: 'lazy' }), make('span', { className: n || p.view ? '' : 'no' }, make('i', { className: `u ${usedOf(p)}`, title: `${USED[usedOf(p)]}. ${EXTRAS[extrasOf(p)]}` }), make('b', { textContent: num(p) }), ' ', n || p.view ? `${p.year || yearOf(p) ? `${p.year || yearOf(p)}, ` : ''}${[linedWords(p), n && `${n} building${n > 1 ? 's' : ''}`].filter(Boolean).join(', ')}` : PILES[pileOf(p)].replace(/^./, (a) => a.toLowerCase()), (what === 'placed' || what === 'ask') && goes(p) ? `, ${goes(p)}` : '', open1 ? make('b', { className: 'talks', textContent: `, ${open1} comment${open1 > 1 ? 's' : ''}` }) : '')); }));
+  $('grid').replaceChildren(...shown1.map(([id, p]) => { const n = tally(covers.get(id)).all || of(id).length, open1 = has(id).filter((o) => o.state !== 'done').length; return make('button', { onclick: () => { walking = pick ? { ids: shown1.map((e) => e[0]), what: `in "${$('usedby').selectedOptions[0].textContent}"` } : null; open(id); } }, withThumb(make('img', { alt: p.note || p.name || 'Photo', loading: 'lazy' }), p.thumb), make('span', { className: n || p.view ? '' : 'no' }, make('i', { className: `u ${usedOf(p)}`, title: `${USED[usedOf(p)]}. ${EXTRAS[extrasOf(p)]}` }), make('b', { textContent: num(p) }), ' ', n || p.view ? `${p.year || yearOf(p) ? `${p.year || yearOf(p)}, ` : ''}${[linedWords(p), n && `${n} building${n > 1 ? 's' : ''}`].filter(Boolean).join(', ')}` : PILES[pileOf(p)].replace(/^./, (a) => a.toLowerCase()), (what === 'placed' || what === 'ask') && goes(p) ? `, ${goes(p)}` : '', open1 ? make('b', { className: 'talks', textContent: `, ${open1} comment${open1 > 1 ? 's' : ''}` }) : '')); }));
   const left = (a) => a.got < a.all || a.wanted.some(() => !a.old.size);
   $('areas').replaceChildren(...map.areas.filter((a) => a.all).sort((a, b) => left(b) - left(a)).map((a) => {
     const i = make('i'), h = make('i', { className: 'part' }); i.style.width = `${100 * a.got / a.all}%`; h.style.width = `${100 * a.part / a.all}%`;
@@ -834,7 +835,7 @@ let armed = false;
 $('del').onclick = async () => {
   if (!armed) { armed = true; const n = of(cur).length; $('del').textContent = n ? `Delete the photo and its ${n} arrow${n > 1 ? 's' : ''} for good?` : 'Delete it for good?'; return; }
   const id = cur, p = photos.get(id), mine = [...links.values()].filter((l) => l.photo === id);
-  try { for (const l of mine) await db.doc(`links/${l.id}`).delete(); await db.doc(`photos/${id}`).delete(); if (covers.has(id)) await db.doc(`covers/${id}`).delete(); for (const a of [p.asset, p.thumb]) await assets?.delete(a).catch(() => {}); } catch (e) { failed(e); }
+  try { for (const l of mine) await db.doc(`links/${l.id}`).delete(); await db.doc(`photos/${id}`).delete(); if (covers.has(id)) await db.doc(`covers/${id}`).delete(); for (const a of [p.asset, ...(placeOn(p.thumb) ? [] : [p.thumb])]) /* a sheet has others' on it */ await assets?.delete(a).catch(() => {}); } catch (e) { failed(e); }
 };
 
 // ---- adding photos

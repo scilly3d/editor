@@ -1,5 +1,6 @@
 // Andy's review queue: places that Claude has finished and checked, each with every photo it was made from, for Andy to tick off or send back
 // with what is still wrong. Kept as reviews/<id> in the page's store; how Claude puts one in and answers: docs/photo-map.md, "Andy's review queue".
+import { withThumb } from './thumbs.js';
 import { day, stamp } from '@scilly3d/world/src/debug/talk.js';
 
 const $ = (id) => document.getElementById(id);
@@ -54,7 +55,7 @@ export function createReviews({ photos, caption, openPhoto, visit, leave, commen
   function row(r) {
     const done = heapOf(r) === 'done', [ids] = photosOf(r, photos), first = photos.get(ids[0]), n = (r.photos ?? []).length;
     const box = make('input', { type: 'checkbox', checked: done, disabled: busy || !db, ariaLabel: `Tick off ${r.title}`, onchange: () => tick(r.id, !done) });
-    return make('div', { className: 'place' }, make('label', {}, box), make('button', { onclick: () => show(r.id) }, first ? make('img', { src: `/_blob/${first.thumb}`, alt: '', loading: 'lazy' }) : '',
+    return make('div', { className: 'place' }, make('label', {}, box), make('button', { onclick: () => show(r.id) }, first ? withThumb(make('img', { alt: '', loading: 'lazy' }), first.thumb) : '',
       make('span', {}, make('b', { textContent: r.title }), make('small', { textContent: `${n} photo${n === 1 ? '' : 's'}, ${done ? `ticked off ${day(r.doneAt)}` : heapOf(r) === 'back' ? 'waiting for Claude' : `ready since ${day(r.at)}`}` }))));
   }
   function draw() {

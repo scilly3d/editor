@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeEnv } from '@scilly3d/world/src/app/env.js';
 import { BEACHES, ISLANDS } from './beaches.js';
 import { paceOf } from './camera.js';
-import { addressOf } from './thumbs.js';
+import { cutOut, placeOn } from './thumbs.js';
 import { roads as ROADS } from './roads.json';
 import { CONDITIONS, createSea } from '@scilly3d/world/src/sea/index.js';
 import { createGeography } from '@scilly3d/world/src/scilly/index.js';
@@ -76,8 +76,8 @@ export async function createWorld(host, { say, onPick, onPhoto, onFrame = () => 
     const keep = new Set(list.map((p) => p.id)); for (const id of [...shots.keys()]) if (!keep.has(id)) drop(id);
     for (const p of list) {
       const key = JSON.stringify([p.eye, p.deg, p.src, p.name]); if (shots.get(p.id)?.key === key) continue; drop(p.id);
-      const from = addressOf(p.src), map = typeof from === 'string' ? loader.load(from) : new THREE.Texture(); map.colorSpace = THREE.SRGBColorSpace;
-      if (typeof from !== 'string') from.then((url) => new THREE.ImageLoader().load(url, (i) => { map.image = i; map.needsUpdate = true; }), (e) => console.warn(e.message));
+      const sheet = placeOn(p.src), map = sheet ? new THREE.Texture() : loader.load(p.src ? `/_blob/${p.src}` : ''); map.colorSpace = THREE.SRGBColorSpace;
+      if (sheet) cutOut(p.src, 200).then((c) => { if (shots.get(p.id)?.face.material.map === map) { map.image = c; map.needsUpdate = true; } }, (e) => console.warn(e.message)); // they show at 64 pixels
       const group = new THREE.Group(), face = new THREE.Sprite(new THREE.SpriteMaterial({ map, toneMapped: false, fog: false })), back = new THREE.Sprite(rim), eye = new THREE.Vector3().fromArray(p.eye);
       const turn = new THREE.Matrix4().lookAt(eye, new THREE.Vector3().fromArray(p.eye, 3), camera.up), h = Math.tan(Math.min(100, p.deg) * Math.PI / 360), w = h * p.shape;
       const c = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => new THREE.Vector3(x, y, -1).applyMatrix4(turn)), o = new THREE.Vector3();

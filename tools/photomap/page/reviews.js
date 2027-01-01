@@ -55,7 +55,7 @@ export function createReviews({ photos, caption, openPhoto, visit, leave, commen
   function row(r) {
     const done = heapOf(r) === 'done', [ids] = photosOf(r, photos), first = photos.get(ids[0]), n = (r.photos ?? []).length;
     const box = make('input', { type: 'checkbox', checked: done, disabled: busy || !db, ariaLabel: `Tick off ${r.title}`, onchange: () => tick(r.id, !done) });
-    return make('div', { className: 'place' }, make('label', {}, box), make('button', { onclick: () => show(r.id) }, first ? withThumb(make('img', { alt: '', loading: 'lazy' }), first.thumb) : '',
+    return make('div', { className: 'place' }, make('label', {}, box), make('button', { onclick: () => show(r.id) }, first ? withThumb(make('img', { alt: '', loading: 'lazy' }), first.thumb, first.asset) : '',
       make('span', {}, make('b', { textContent: r.title }), make('small', { textContent: `${n} photo${n === 1 ? '' : 's'}, ${done ? `ticked off ${day(r.doneAt)}` : heapOf(r) === 'back' ? 'waiting for Claude' : `ready since ${day(r.at)}`}` }))));
   }
   function draw() {

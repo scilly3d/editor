@@ -200,7 +200,9 @@ the list of patches) and the table in [photos-wanted.md](photos-wanted.md). Andy
 
 **Room.** 1 GB and 5,000 files for the store, photos and models' pictures together; `list_assets` ends with what is used. The files run out first (4,351 on 2027-01-01). A photo added on the page takes two. **When Claude adds photos, put
 their small pictures on sheets**, 25 to each, so that they take one: `python3 tools/photomap/sheets.py OUTDIR PHOTO...`, upload the sheets, and give each photo's `thumb` as the sheet's id, `#` and its place from `sheets.json`, such as `6832842c...#364,0,360,240`
-(`page/thumbs.js` cuts it out). Never delete a sheet while a photo is on it. Pictures over 1.5 MB are saved at 3,200 px.
+(`page/thumbs.js` cuts it out). Never delete a sheet while a photo is on it. "Tidy the thumbnails", over the list of photos, puts small pictures stored one by one onto
+sheets too (`page/tidy.js`; Andy, 2027-01-01). It shows when 25 or more could move. It checks each sheet before it deletes the old ones, and can be stopped and carried on. **Photos with `keep_until` stay off sheets**, in `sheets.py` too, as their copies must be deleted whole.
+To change a photo use `update`, never `set` from an older copy, or its `thumb` may point at a picture that is gone (the page then shows the whole photo). Pictures over 1.5 MB are saved at 3,200 px.
 
 ## Points from Google Maps
 

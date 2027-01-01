@@ -18,6 +18,7 @@ import { because, better, GRADES, gradeOf as graded, listOf } from './grades.js'
 import built from './built.json';
 import guesses from '../guesses.json';
 import { placeOn, withThumb } from './thumbs.js';
+import { EACH, tidy, toMove } from './tidy.js';
 import { NUMBERS, PHOTOS, whole } from './whole.js';
 {
 const $ = (id) => document.getElementById(id);
@@ -95,7 +96,7 @@ const listed = (p) => refs.checked || placedOf(p) !== 'none';
 const taken = () => photosAt ??= list().filter(([, p]) => listed(p)).flatMap(([id, p]) => { const at = p.view?.eye ?? p.shot?.at; return at ? [{ id, p, x: at[0], z: p.view ? at[2] : at[1], way: p.view ? Math.atan2(at[3] - at[0], at[5] - at[2]) : p.shot.face === undefined ? null : Math.PI - p.shot.face * Math.PI / 180 }] : []; });
 let photosAt = null, heaps = [];
 function thumb(id, p) {
-  let i = small.get(id); if (i?.of === p.thumb) return i; i = new Image(); i.of = p.thumb; i.onload = draw; withThumb(i, p.thumb); small.set(id, i); return i;
+  let i = small.get(id); if (i?.of === p.thumb) return i; i = new Image(); i.of = p.thumb; i.onload = draw; withThumb(i, p.thumb, p.asset); small.set(id, i); return i;
 }
 // Those that would lie on each other are one heap, with how many there are.
 function paintPhotos(W, H, face) {
@@ -339,7 +340,7 @@ function card() {
     box.append(make('div', { className: 'row' }, ...mine.map((c) => make('button', { textContent: `${{ look: 'Claude has answered', waiting: 'Waiting for Claude', done: 'Done' }[talk.stateOf(c)]}: ${c.text.length > 40 ? `${c.text.slice(0, 38).trim()}…` : c.text}`, onclick: () => talk.show(c.id) })),
       make('button', { textContent: mine.length ? 'Another comment' : 'Comment', onclick: () => talk.write(about(t)) }), ...(shown || (t.r && t.q === undefined) ? [] : [make('button', { textContent: 'See it in 3D', onclick: () => three(true, t) })])));
   }
-  if (on.length) box.append(make('div', { className: 'thumbs' }, ...on.slice(0, 12).map((id) => make('button', { ariaLabel: `Open ${num(photos.get(id)) || 'this photo'}`, title: num(photos.get(id)), onclick: () => open(id) }, withThumb(make('img', { alt: '' }), photos.get(id).thumb)))));
+  if (on.length) box.append(make('div', { className: 'thumbs' }, ...on.slice(0, 12).map((id) => make('button', { ariaLabel: `Open ${num(photos.get(id)) || 'this photo'}`, title: num(photos.get(id)), onclick: () => open(id) }, withThumb(make('img', { alt: '' }), photos.get(id).thumb, photos.get(id).asset)))));
 }
 // ---- comments. On a building they take the 3D view along as a picture if it is showing, or say which photo was open.
 const about = (t) => ({ thing: t.i, ...(shown && world ? { on: '3d', ...world.snap() } : cur ? { on: 'photo', photo: cur } : { on: 'map' }) });
@@ -779,14 +780,14 @@ function home() {
   const bare = map.things.filter((t) => t.s >= SEEN && reach(covered.get(t.i)) === 'clear' && sidesOf(t, covered.get(t.i)).none.length).length;
   $('total').textContent = `${(all - got - part).toLocaleString()} buildings are in no photo yet`;
   $('sub').textContent = `Of the ${all.toLocaleString()} that can be seen from a boat within about 1.5 km, ${got.toLocaleString()} have a wall clear enough in a photo to read its windows, though ${bare.toLocaleString()} of those have a side nobody has. Another ${part.toLocaleString()} show only their colours or roof, or were read off a 360. Worked out from where each photo was taken.`;
-  $('mine').hidden = !photos.size;
+  $('mine').hidden = !photos.size; offerTidy();
   const stuck = list().filter(([, p]) => needsHelp(p)).length; $('helps').hidden = !stuck; $('helps').textContent = stuck === 1 ? 'Help Claude line up 1 photo' : `Help Claude line up ${stuck} photos`;
   const every = list(), many = (u) => every.filter(([, p]) => usedOf(p) === u).length, had = (u) => every.filter(([, p]) => extrasOf(p) === u).length, [what, pick] = $('usedby').value.split(' ');
   const has = (id) => talk.onPhoto(id), fits = (id, p) => !pick || (what === 'ask' ? needsHelp(p) : what === 'comments' ? (pick === 'none' ? !has(id).length : pick === 'open' ? has(id).some((o) => o.state !== 'done') : has(id).some((o) => o.state === pick)) : (what === 'extras' ? extrasOf(p) : what === 'placed' ? pileOf(p) : usedOf(p)) === pick), all1 = pick === 'open' || pick === 'look' || $('usedby').value === 'placed none', shown1 = every.filter(([id, p]) => fits(id, p) && (all1 || listed(p)));
   if (what === 'placed' || what === 'ask') shown1.sort((a, b) => !!goes(b[1]) - !!goes(a[1]));
   const put = (u) => every.filter(([, p]) => pileOf(p) === u).length;
   $('usedsum').textContent = `${put('good')} photos lined up, ${put('again')} redone by Claude for you to double-check, ${every.filter(([, p]) => needsHelp(p)).length} that Claude needs help with, ${put('claude')} roughly by Claude for you to look at, ${put('passed')} approved by Claude, ${put('right')} roughly by Claude that you said look right, ${put('you')} roughly by you, ${put('wrong')} that you said are not right, ${put('wait')} waiting to be, and ${put('none')} kept only for reference. Detail taken into the model: ${many('most')} photos used, ${many('some')} partly used, ${many('none')} not used yet. Incidental detail, such as parked boats: ${had('done')} done, ${had('some')} with some to bring in, ${had('none')} not checked yet.`;
-  $('grid').replaceChildren(...shown1.map(([id, p]) => { const n = tally(covers.get(id)).all || of(id).length, open1 = has(id).filter((o) => o.state !== 'done').length; return make('button', { onclick: () => { walking = pick ? { ids: shown1.map((e) => e[0]), what: `in "${$('usedby').selectedOptions[0].textContent}"` } : null; open(id); } }, withThumb(make('img', { alt: p.note || p.name || 'Photo', loading: 'lazy' }), p.thumb), make('span', { className: n || p.view ? '' : 'no' }, make('i', { className: `u ${usedOf(p)}`, title: `${USED[usedOf(p)]}. ${EXTRAS[extrasOf(p)]}` }), make('b', { textContent: num(p) }), ' ', n || p.view ? `${p.year || yearOf(p) ? `${p.year || yearOf(p)}, ` : ''}${[linedWords(p), n && `${n} building${n > 1 ? 's' : ''}`].filter(Boolean).join(', ')}` : PILES[pileOf(p)].replace(/^./, (a) => a.toLowerCase()), (what === 'placed' || what === 'ask') && goes(p) ? `, ${goes(p)}` : '', open1 ? make('b', { className: 'talks', textContent: `, ${open1} comment${open1 > 1 ? 's' : ''}` }) : '')); }));
+  $('grid').replaceChildren(...shown1.map(([id, p]) => { const n = tally(covers.get(id)).all || of(id).length, open1 = has(id).filter((o) => o.state !== 'done').length; return make('button', { onclick: () => { walking = pick ? { ids: shown1.map((e) => e[0]), what: `in "${$('usedby').selectedOptions[0].textContent}"` } : null; open(id); } }, withThumb(make('img', { alt: p.note || p.name || 'Photo', loading: 'lazy' }), p.thumb, p.asset), make('span', { className: n || p.view ? '' : 'no' }, make('i', { className: `u ${usedOf(p)}`, title: `${USED[usedOf(p)]}. ${EXTRAS[extrasOf(p)]}` }), make('b', { textContent: num(p) }), ' ', n || p.view ? `${p.year || yearOf(p) ? `${p.year || yearOf(p)}, ` : ''}${[linedWords(p), n && `${n} building${n > 1 ? 's' : ''}`].filter(Boolean).join(', ')}` : PILES[pileOf(p)].replace(/^./, (a) => a.toLowerCase()), (what === 'placed' || what === 'ask') && goes(p) ? `, ${goes(p)}` : '', open1 ? make('b', { className: 'talks', textContent: `, ${open1} comment${open1 > 1 ? 's' : ''}` }) : '')); }));
   const left = (a) => a.got < a.all || a.wanted.some(() => !a.old.size);
   $('areas').replaceChildren(...map.areas.filter((a) => a.all).sort((a, b) => left(b) - left(a)).map((a) => {
     const i = make('i'), h = make('i', { className: 'part' }); i.style.width = `${100 * a.got / a.all}%`; h.style.width = `${100 * a.part / a.all}%`;
@@ -838,6 +839,15 @@ $('del').onclick = async () => {
   try { for (const l of mine) await db.doc(`links/${l.id}`).delete(); await db.doc(`photos/${id}`).delete(); if (covers.has(id)) await db.doc(`covers/${id}`).delete(); for (const a of [p.asset, ...(placeOn(p.thumb) ? [] : [p.thumb])]) /* a sheet has others' on it */ await assets?.delete(a).catch(() => {}); } catch (e) { failed(e); }
 };
 
+// ---- small pictures onto sheets (tidy.js)
+let tidying = false, halt = false;
+function offerTidy() { const n = assets && ready ? toMove(photos).length : 0; if (!tidying) $('tidy').hidden = n < EACH; if (!tidying && n) $('tidy-say').textContent = `${n.toLocaleString()} thumbnails each take a file of their own in the store. Put 25 to a sheet, they look the same and leave room for more photos.`; }
+$('tidy-go').onclick = async () => {
+  if (tidying) { halt = true; $('tidy-go').disabled = true; $('tidy-go').textContent = 'Stopping after this sheet'; return; } if (!ready || !assets) return;
+  tidying = true; halt = false; $('tidy-go').textContent = 'Stop'; $('tidy-say').textContent = 'Starting. Keep this page open.'; let end;
+  try { const { done, bad } = await tidy({ db, assets, photos, stopped: () => halt || !ready, say: (n, all) => { $('tidy-say').textContent = `${n.toLocaleString()} of ${all.toLocaleString()} moved. Keep this page open.`; } }); end = `${done.toLocaleString()} thumbnails moved.${bad ? ` ${bad} could not be read, and stay as they were.` : ''}`; } catch (e) { console.warn(e); end = `It stopped: ${e?.message || 'no answer'}. Nothing is lost. Press it again to carry on.`; }
+  tidying = false; $('tidy-go').disabled = false; $('tidy-go').textContent = 'Tidy the thumbnails'; changed(); toast(end);
+};
 // ---- adding photos
 const camera = async (file) => readCamera(await file.slice(0, 262144).arrayBuffer()); // what the file says of it, if the camera wrote anything
 const shrink = async (img, most, q) => { const f = Math.min(1, most / Math.max(img.width, img.height)), c = make('canvas', { width: Math.round(img.width * f), height: Math.round(img.height * f) }), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); return { w: c.width, h: c.height, blob: await new Promise((r) => c.toBlob(r, 'image/jpeg', q)) }; };
@@ -930,7 +940,7 @@ async function connect() {
   const slow = setTimeout(() => toast('Your photos have not loaded yet. Still trying.', true), 10000), use = (n) => (window.claude?.use ? claude.use(n) : null);
   [db, assets] = await Promise.all([use('db'), use('assets')]);
   if (!db) { clearTimeout(slow); for (const b of ['add', 'add2']) $(b).disabled = true; return toast('Photos cannot be saved in this view. Open the page on claude.ai, signed in.', true); }
-  const due = new Set([photos, links]); const got = (into) => (snap) => { into.clear(); for (const d of snap.docs) into.set(d.id, into === links ? { ...d.data(), id: d.id } : d.data()); if (!snap.metadata.fromCache && due.delete(into) && !due.size) { ready = true; clearTimeout(slow); $('toast').hidden = !busy; } if (!pinDrag) changed(); arrive(); };
+  const due = new Set([photos, links]); const got = (into) => (snap) => { into.clear(); for (const d of snap.docs) into.set(d.id, into === links ? { ...d.data(), id: d.id } : d.data()); if (!snap.metadata.fromCache && due.delete(into) && !due.size) { ready = true; clearTimeout(slow); $('toast').hidden = !busy; } if (!pinDrag && !tidying) changed(); arrive(); };
   const lost = (e) => { clearTimeout(slow); ready = false; toast(`The connection to your photos was lost (${e.code}). Reload the page to carry on.`, true); };
   const full = () => toast('One photo has more links than the page can read at once, so some are missing. Tell Claude.', true);
   whole(db.collection('photos'), 'no', NUMBERS, got(photos), lost, full); whole(db.collection('links'), 'photo', PHOTOS, got(links), lost, full);

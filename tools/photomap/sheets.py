@@ -4,7 +4,7 @@
   sheets.py OUTDIR PHOTO...         writes OUTDIR/sheet0.jpg and so on, and OUTDIR/sheets.json: by photo, [sheet, "x,y,w,h"]
 
 Upload the sheets (upload_asset). A photo's `thumb` is then the sheet's id, "#", and the place: "6832842c...#364,0,360,240". Upload each photo itself as before, for its `asset`.
-Needs Pillow."""
+Leave out photos with `keep_until`: a sheet would keep their small pictures after the photo is deleted. Needs Pillow."""
 import json
 import os
 import sys

@@ -26,7 +26,7 @@ import numpy as np
 
 from covers import HERE, at, heights, points, shown
 
-ROOT = os.path.join(HERE, "..", "..")
+ROOT = os.path.join(HERE, "..", "..", "..", "world")  # the world repository, beside this one
 ROOM = {"parbeach.js"}          # only makes room for models made in Blender (close.js), which name their photographs elsewhere
 PART = 1 / 5                    # of a wall, that a photo it was made from must show: less than in covers.py, as whoever made it has seen the wall there
 HIGH = 40                       # m over the ground: a camera that far up is in the air, as no hill or tower here puts anybody

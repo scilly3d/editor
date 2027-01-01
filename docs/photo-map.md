@@ -142,7 +142,7 @@ Comments (those on photos all together, above) wake the thread that last publish
 it done. A comment in the game's private copy is kept there and does not show here, or the other way round.
 
 ```
-bash tools/scenery/fetch.sh WORK && python3 tools/scenery/extract.py WORK
+(cd ../world && bash tools/scenery/fetch.sh WORK && python3 tools/scenery/extract.py WORK)
 python3 tools/photomap/build_map.py WORK DSM.tif tools/photomap/page/map.json      # also needs contourpy and node; then covers.py, for the sides of buildings
 python3 tools/photomap/built.py PHOTOS.json DTM.tif DSM.tif CAMERAS NOTES          # how good the photos behind each model are: "How it grades", below. Every time, before the build
 npx vite build --config tools/photomap/vite.config.js

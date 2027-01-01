@@ -2,16 +2,16 @@
 // are the game's own code and data (src/), so whatever shows here shows in the race.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeEnv } from '../../../src/app/env.js';
+import { makeEnv } from '@scilly3d/world/src/app/env.js';
 import { BEACHES, ISLANDS } from './beaches.js';
 import { paceOf } from './camera.js';
 import { roads as ROADS } from './roads.json';
-import { CONDITIONS, createSea } from '../../../src/sea/index.js';
-import { createGeography } from '../../../src/scilly/index.js';
-import { createScenery } from '../../../src/scenery/index.js';
-import { unpack } from '../../../src/scenery/buildings.js';
-import { onWhat } from '../../../src/debug/comment.js';
-import { buildingAt, Picker } from '../../../src/debug/pick.js';
+import { CONDITIONS, createSea } from '@scilly3d/world/src/sea/index.js';
+import { createGeography } from '@scilly3d/world/src/scilly/index.js';
+import { createScenery } from '@scilly3d/world/src/scenery/index.js';
+import { unpack } from '@scilly3d/world/src/scenery/buildings.js';
+import { onWhat } from '@scilly3d/world/src/debug/comment.js';
+import { buildingAt, Picker } from '@scilly3d/world/src/debug/pick.js';
 
 const LENS = 50; // degrees
 const LOW = 0.3; // m the eye keeps above the land and the water

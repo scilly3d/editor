@@ -1,5 +1,6 @@
 // Andy's quick checks, made for a phone (Andy, 2026-12-31: "it's hard on mobile"): one photo at a time over the whole screen, the 3D model from the same spot
 // beside it, and a press to say whether they match; then everything Claude has asked and Andy has not answered, from every thread. What each press writes, and how a thread asks: docs/photo-map.md, "Quick checks".
+import { withThumb } from './thumbs.js';
 import { paneAngle } from './camera.js';
 
 const $ = (id) => document.getElementById(id);
@@ -101,7 +102,7 @@ export function createChecks({ photos, pileOf, needsHelp, angleIn, seaOf, num, b
     if (fit) { $('k-verdict').textContent = verdict(it); $('k-said').textContent = it.status ? `Noted when lined up: ${it.status}` : ''; $('k-said').hidden = !it.status; $('k-said').classList.remove('all'); picture({ photo: id }); } else {
       const seen = [...q.photos.map((photo) => ({ photo })), ...q.pictures.map((asset) => ({ asset }))]; $('k-q').textContent = q.text; $('k-about').textContent = q.about; $('k-about').hidden = !q.about; $('k-link').hidden = !/^https:/.test(q.link); $('k-link').href = q.link;
       $('k-options').replaceChildren(...q.options.map((o) => make('button', { textContent: o, onclick: () => reply(o) }))); picture(seen[0]);
-      $('k-thumbs').hidden = seen.length < 2; $('k-thumbs').replaceChildren(...(seen.length < 2 ? [] : seen).map((s, i) => make('button', { ariaLabel: s.photo ? num(photos.get(s.photo)) : `Picture ${i + 1}`, onclick: () => picture(s) }, make('img', { src: blob(s.photo ? photos.get(s.photo).thumb : s.asset), alt: '' }))));
+      $('k-thumbs').hidden = seen.length < 2; $('k-thumbs').replaceChildren(...(seen.length < 2 ? [] : seen).map((s, i) => make('button', { ariaLabel: s.photo ? num(photos.get(s.photo)) : `Picture ${i + 1}`, onclick: () => picture(s) }, withThumb(make('img', { alt: '' }), s.photo ? photos.get(s.photo).thumb : s.asset))));
     }
     counts(); lay(); if (fit) { model(); if (!has(id)) make3(id); const n = next(); if (n) { new Image().src = blob(photos.get(n).asset); make3(n); } }
   }

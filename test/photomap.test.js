@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { lift, squeeze } from '../tools/photomap/pack.mjs';
+import { handOver, lift, squeeze, together } from '../tools/photomap/pack.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { angleOf, fromGame, googleMaps, holds, levelWords, paceOf, paneAngle, photoAngle, readCamera, seaOf, tideOf, tideWords, toGame } from '../tools/photomap/page/camera.js';
@@ -11,6 +11,7 @@ import { gather, reach, sidesOf, tally, words } from '../tools/photomap/page/cov
 import { arrow, crop, twinOf, wantK } from '../tools/photomap/page/marks.js';
 import { because, gradeOf, GRADES, listOf } from '../tools/photomap/page/grades.js';
 import { readPlace } from '../tools/photomap/page/places.js';
+import { addressOf, placeOn } from '../tools/photomap/page/thumbs.js';
 import { cutOf, NUMBERS, PHOTOS, whole } from '../tools/photomap/page/whole.js';
 import { onceOf, partOf, placing, toAsk, toCheck, verdict } from '../tools/photomap/page/checks.js';
 import { heap, notesOf, photosOf } from '../tools/photomap/page/reviews.js';
@@ -251,4 +252,24 @@ test('what waits for an answer: choices first, and nothing answered, closed or f
   const questions = new Map(Object.entries({ where: { text: 'Where?', kind: 'place', photos: [1, 2] }, found: { text: 'Where?', kind: 'place', photos: [2] }, pick: { text: 'Which?', kind: 'choose', options: ['Yes'], photos: [2] }, said: { text: 'x', answer: 'yes' }, shut: { text: 'x', state: 'closed' }, see: { text: 'Good?', kind: 'look', pictures: ['k'] } }));
   const got = toAsk(questions, all, (p) => !!p.ask);
   assert.deepEqual(got.map((q) => q.id), ['q:pick', 'q:see', 'q:where', 'c']); assert.deepEqual(got[0].photos, ['b']);
+});
+
+test('a small picture on a sheet is known by its place, and one of its own is not', () => {
+  assert.deepEqual(placeOn('6832842c#364,0,360,240'), { id: '6832842c', at: [364, 0, 360, 240] }); assert.equal(addressOf('6832842c'), '/_blob/6832842c');
+  for (const t of ['6832842c', '', undefined, '6832842c#', '6832842c#1,2,3']) assert.equal(placeOn(t), null);
+});
+
+test("the land's fine squares go four together, and each comes out whole", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fine-')), was = { '0_0': 'north', '1_1': 'east..', '2_0': 'further' };
+  try {
+    mkdirSync(join(dir, 'fine')); for (const [f, t] of Object.entries(was)) writeFileSync(join(dir, 'fine', `${f}.bin`), t); together(dir);
+    const at = JSON.parse(readFileSync(join(dir, 'fine.json'))); assert.deepEqual(readdirSync(join(dir, 'fine')).sort(), ['by2-0_0.bin', 'by2-1_0.bin']);
+    for (const [f, t] of Object.entries(was)) { const [file, from, to] = at[f]; assert.equal(readFileSync(join(dir, 'fine', file)).subarray(from, to).toString(), t); }
+  } finally { rmSync(dir, { recursive: true }); }
+});
+
+test("world's scans still read as the page needs to hand them over", () => {
+  const read = (f) => readFileSync(new URL(`../../world/src/scenery/${f}`, import.meta.url), 'utf8');
+  assert.match(handOver(read('scans.js'), 'src/scenery/scans.js'), /__scans\(message\)/); assert.match(handOver(read('scans-worker.js'), 'src/scenery/scans-worker.js'), /handed\[url\]/);
+  assert.equal(handOver('x', 'src/scenery/walls.js'), null); assert.throws(() => handOver('x', 'src/scenery/scans.js'), /has changed/);
 });

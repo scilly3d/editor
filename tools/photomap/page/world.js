@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeEnv } from '@scilly3d/world/src/app/env.js';
 import { BEACHES, ISLANDS } from './beaches.js';
 import { paceOf } from './camera.js';
+import { addressOf } from './thumbs.js';
 import { roads as ROADS } from './roads.json';
 import { CONDITIONS, createSea } from '@scilly3d/world/src/sea/index.js';
 import { createGeography } from '@scilly3d/world/src/scilly/index.js';
@@ -70,12 +71,13 @@ export async function createWorld(host, { say, onPick, onPhoto, onFrame = () => 
   const hangs = new THREE.Group(), shots = new Map(), loader = new THREE.TextureLoader(); const aloft = new THREE.Scene(); aloft.add(hangs); // drawn after the sea, which would mirror them
   const rim = new THREE.SpriteMaterial({ color: 0xffffff, toneMapped: false, fog: false }), sight = new THREE.LineBasicMaterial({ color: 0xffd400, toneMapped: false, fog: false });
   function drop(id) { const s = shots.get(id); if (!s) return; hangs.remove(s.group); s.face.material.map?.dispose(); s.face.material.dispose(); s.lines.geometry.dispose(); shots.delete(id); }
-  // list: [{ id, src, eye: [x, y, z, x, y, z], name, deg, shape: width over height }]
+  // list: [{ id, src: its thumb, eye: [x, y, z, x, y, z], name, deg, shape: width over height }]
   function photos(list) {
     const keep = new Set(list.map((p) => p.id)); for (const id of [...shots.keys()]) if (!keep.has(id)) drop(id);
     for (const p of list) {
       const key = JSON.stringify([p.eye, p.deg, p.src, p.name]); if (shots.get(p.id)?.key === key) continue; drop(p.id);
-      const map = loader.load(p.src); map.colorSpace = THREE.SRGBColorSpace;
+      const from = addressOf(p.src), map = typeof from === 'string' ? loader.load(from) : new THREE.Texture(); map.colorSpace = THREE.SRGBColorSpace;
+      if (typeof from !== 'string') from.then((url) => new THREE.ImageLoader().load(url, (i) => { map.image = i; map.needsUpdate = true; }), (e) => console.warn(e.message));
       const group = new THREE.Group(), face = new THREE.Sprite(new THREE.SpriteMaterial({ map, toneMapped: false, fog: false })), back = new THREE.Sprite(rim), eye = new THREE.Vector3().fromArray(p.eye);
       const turn = new THREE.Matrix4().lookAt(eye, new THREE.Vector3().fromArray(p.eye, 3), camera.up), h = Math.tan(Math.min(100, p.deg) * Math.PI / 360), w = h * p.shape;
       const c = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => new THREE.Vector3(x, y, -1).applyMatrix4(turn)), o = new THREE.Vector3();

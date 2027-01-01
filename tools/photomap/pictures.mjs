@@ -1,5 +1,5 @@
 // The models' largest pictures, for the photo map's store of assets (docs/photo-map.md). After a build:
-//   node tools/photomap/pictures.mjs OUTDIR [LEAST]          writes out those of LEAST bytes and up (500000) that are still in the models, as 0.webp and so on
+//   node tools/photomap/pictures.mjs OUTDIR [LEAST]          writes out those of LEAST bytes and up (500000) that are still in the models, and the scanned surfaces of 300000 and up, as 0.webp and so on
 //   node tools/photomap/pictures.mjs --note ASSETS STORED    once they are uploaded: ASSETS is what list_assets gave, as JSON; adds their ids to STORED
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -20,5 +20,7 @@ if (a === '--note') {
       writeFileSync(join(a, `${seen.size}.webp`), p); seen.add(h); sum += p.length;
     }
   }
+  const scans = join(import.meta.dirname, 'dist/scenery/scans');
+  for (const f of readdirSync(scans).filter((n) => n.endsWith('.webp'))) { const p = readFileSync(join(scans, f)), h = sha(p); if (p.length < Math.min(least, 3e5) || seen.has(h)) continue; writeFileSync(join(a, `${seen.size}.webp`), p); seen.add(h); sum += p.length; }
   console.log(`${seen.size} pictures, ${(sum / 1e6).toFixed(1)} MB`);
 }
